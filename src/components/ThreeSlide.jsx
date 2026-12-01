@@ -9,8 +9,8 @@ import {
   baseX,
   baseY,
   baseZ,
-  slideSvgPath,
 } from '../lib/slidePath';
+import StaticSlide from './StaticSlide';
 
 const SEGMENTS = 260;
 const HALF = 17; // half width of the chute
@@ -131,43 +131,18 @@ function Scene({ activeIndex }) {
   );
 }
 
-/* ── Static chute for reduced motion / no WebGL ────────── */
-function StaticSlide() {
-  const path = useMemo(() => slideSvgPath(), []);
-
-  return (
-    <div className="timeline-slide" aria-hidden="true">
-      <svg viewBox={`0 0 ${SLIDE_W} ${SLIDE_H}`} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="slide-static-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ff4a5e" />
-            <stop offset="55%" stopColor="#f62440" />
-            <stop offset="100%" stopColor="#c9182f" />
-          </linearGradient>
-        </defs>
-        <path d={path} fill="none" stroke="#c9182f" strokeWidth="40" strokeLinecap="round" opacity="0.45" />
-        <path d={path} fill="none" stroke="url(#slide-static-grad)" strokeWidth="36" strokeLinecap="round" />
-        <path
-          d={path}
-          fill="none"
-          stroke="rgba(255,255,255,0.22)"
-          strokeWidth="4"
-          strokeLinecap="round"
-          transform="translate(-9 0)"
-        />
-      </svg>
-    </div>
-  );
-}
-
 export default function ThreeSlide({ activeIndex = 0 }) {
   const wrapRef = useRef(null);
   const [reduced, setReduced] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
-  const [mobile, setMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth <= 768,
-  );
+  /* Phones and tablets get the drawn chute instead of a WebGL context: the
+     canvas was the single biggest cost while scrolling this section. */
+  const isSmall = () =>
+    typeof window !== 'undefined' &&
+    (window.innerWidth <= 768 ||
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+  const [mobile, setMobile] = useState(isSmall);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -177,12 +152,12 @@ export default function ThreeSlide({ activeIndex = 0 }) {
   }, []);
 
   useEffect(() => {
-    const sync = () => setMobile(window.innerWidth <= 768);
+    const sync = () => setMobile(isSmall());
     window.addEventListener('resize', sync);
     return () => window.removeEventListener('resize', sync);
   }, []);
 
-  if (reduced) return <StaticSlide />;
+  if (reduced || mobile) return <StaticSlide />;
 
   return (
     <div className="timeline-slide" ref={wrapRef} aria-hidden="true">

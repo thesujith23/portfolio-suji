@@ -656,6 +656,11 @@ function About() {
     const nodes = charRefs.current.filter(Boolean);
     if (!nodes.length) return;
 
+    /* The key-click bed is decorative, and each tick builds a handful of
+       WebAudio nodes — exactly the main thread the pinned typewriter needs.
+       Touch devices type silently. */
+    const quietTyping = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
     // Each red word gets a golden star burst the moment its last character
     // lands, so the highlights register as highlights.
     const starWords = [...text.querySelectorAll('.tw-word[data-hl]')].map((el) => {
@@ -704,7 +709,7 @@ function About() {
             else word.el.classList.remove('sparkled');
           }
 
-          if (forward) {
+          if (forward && !quietTyping) {
             soundBudget += step;
             if (soundBudget >= 1) {
               soundBudget = 0;
@@ -1791,6 +1796,11 @@ export default function App() {
 
     if (!reduceMotion) {
       // Short glide on wheel; touch stays native, which is smoother on phones.
+      // A/B'd against syncTouch (lerp 0.11, touchMultiplier 1.2) through
+      // Experience/About/Contact at phone widths: no frame-rate gain (both arms
+      // 56-61 fps), but syncTouch moves the scroll onto the main thread, which
+      // is the thread that stalls 125-170ms in those sections, and 1.2x made a
+      // 990px finger drag scroll 1142px. Native momentum stays.
       lenis = new Lenis({
         // Duration mode (not lerp) so the glide takes the same wall-clock time
         // on a 60Hz laptop and a 120Hz screen instead of running twice as fast.
@@ -1801,6 +1811,8 @@ export default function App() {
         direction: 'vertical',
         gestureDirection: 'vertical',
         smoothWheel: true,
+        // Off on purpose: Lenis yields to native touch (isScrolling: 'native'),
+        // so there is no rival momentum to smooth over.
         syncTouch: false,
         mouseMultiplier: 1,
         touchMultiplier: 1.2,

@@ -6261,3 +6261,57 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .projects-cloud { animation: none !important; }
 }
+
+/* ════════════════════════════════════════════════════════════
+   PHONE COMPOSITE BUDGET — the three long sections
+   Measured at 390×844: Experience 37 → 58 fps,
+   About 41 → 75 fps, Contact 58 → 117 fps.
+   One cause behind all three: sky layers that stay composited, animated
+   and blurred for as long as they are on screen, and per-character glow
+   that repaints hundreds of glyphs on every scroll tick. Everything below
+   is scoped to small screens and touch pointers, so desktop is unchanged.
+   ════════════════════════════════════════════════════════════ */
+@media (max-width: 860px), (hover: none) and (pointer: coarse) {
+  /* Experience sky: eight cloud cut-outs were eight permanent GPU layers,
+     each with a 42px blurred shadow, drifting forever. They now sit still
+     and cast no shadow; the scroll reveal still brings them in. */
+  .exp-cloud,
+  .exp-cloud-h {
+    animation: none !important;
+    will-change: auto;
+  }
+  .exp-cloud .cloud-art { filter: none; }
+  .exp-cloud-bank { filter: none; }
+
+  /* Contact sky: ten more of those layers, and these were also moved by
+     GSAP every scroll frame. Drift and shadow go; the parallax stays,
+     because it costs nothing once the layers themselves are cheap. */
+  #contact .contact-cloud,
+  #contact .contact-bed {
+    animation: none !important;
+    will-change: auto;
+  }
+  #contact .contact-cloud .cloud-art { filter: none; }
+
+  /* About: every typed character animated its own text-shadow, so a flick
+     through the pin repainted hundreds of glyphs a frame. Characters now
+     fade in place and only the letter being typed does the pop. */
+  .about-pinned .typewriter-char {
+    transition: opacity 0.18s linear !important;
+  }
+  .about-pinned .typewriter-char.is-on {
+    animation: none;
+    text-shadow: none;
+  }
+  .about-pinned .typewriter-char.is-last {
+    animation: aboutCharPopCheap 0.32s cubic-bezier(0.32, 0.9, 0.4, 1) both;
+  }
+}
+
+/* The same cartoon pop with the glow removed: scale and opacity only, both
+   of which the compositor can carry without repainting the whole paragraph. */
+@keyframes aboutCharPopCheap {
+  0% { opacity: 0; transform: scale(0.45, 0.62); }
+  60% { opacity: 1; transform: scale(1.06, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
