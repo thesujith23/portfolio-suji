@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TextReveal } from './ExperienceTimeline';
+import RippedSeam from './RippedSeam';
 
 const devicon = (src) =>
   `<img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${src}" alt="" style="width: 100%; height: 100%; object-fit: contain;" />`;
@@ -94,6 +95,7 @@ export default function SkillsSection() {
 
   return (
     <section className="skills" id="skills">
+      <RippedSeam />
       <div className="skills-header">
         <h2 className="skills-title">
           <TextReveal delay={0.05}>Tools &amp;</TextReveal>

@@ -30,40 +30,52 @@ body {
 a { color: inherit; text-decoration: none; cursor: none; }
 button { cursor: none; }
 
-/* â•â•â•â•â•â•â•â•â•â•â• LOADER â•â•â•â•â•â•â•â•â•â•â• */
-.loader {
-  position: fixed; inset: 0; z-index: 9999;
-  background: var(--bg); display: flex; align-items: center; justify-content: center;
-  flex-direction: column; gap: 24px;
-}
-.loader-counter {
-  font-family: var(--mono); font-size: clamp(4rem, 12vw, 10rem);
-  font-weight: 700; color: var(--accent); line-height: 1;
-  letter-spacing: -0.05em;
-}
-.loader-bar-track {
-  width: min(80vw, 400px); height: 2px; background: var(--dim);
-  border-radius: 2px; overflow: hidden;
-}
-.loader-bar { height: 100%; background: var(--accent); width: 100%; transform-origin: left; transform: scaleX(0); will-change: transform; border-radius: 2px; }
-.loader-text {
-  font-family: var(--mono); font-size: 0.65rem; color: var(--muted);
-  letter-spacing: 0.3em; text-transform: uppercase;
+/* â•â•â•â•â•â•â•â•â•â•â• CURSOR â•â•â•â•â•â•â•â•â•â•â• */
+.cursor-layer {
+  position: fixed; inset: 0; z-index: 10050; pointer-events: none;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â• CURSOR â•â•â•â•â•â•â•â•â•â•â• */
-.cursor-dot {
-  position: fixed; top: 0; left: 0; width: 16px; height: 16px;
-  background: #FFF; border-radius: 50%; pointer-events: none;
-  z-index: 9999; transform: translate(-50%, -50%);
+/* A crisp accent dot, a hairline ring that opens on interactive elements,
+   and eight lerped ghosts that drag behind it as a comet tail. */
+.cursor-core {
+  position: fixed; top: 0; left: 0; width: 7px; height: 7px;
+  background: var(--accent); border-radius: 50%; pointer-events: none;
+  transition: opacity 0.25s var(--ease);
+  will-change: transform;
+}
+.cursor-core.is-hidden { opacity: 0; }
+
+.cursor-ring {
+  position: fixed; top: 0; left: 0; width: 30px; height: 30px;
+  border: 1px solid rgba(9, 10, 15, 0.5); border-radius: 50%;
+  background: transparent; pointer-events: none;
   mix-blend-mode: difference;
-  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 0.3s var(--ease), height 0.3s var(--ease), border-color 0.3s var(--ease), opacity 0.25s var(--ease);
+  will-change: transform;
 }
-.cursor-dot.expand {
-  width: 70px; height: 70px;
+.cursor-ring.is-hot {
+  width: 44px; height: 44px;
+  border-color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.1);
 }
-.cursor-dot.hide {
-  opacity: 0;
+.cursor-ring.is-hidden { opacity: 0; }
+
+.cursor-ghost {
+  position: fixed; top: 0; left: 0; width: 6px; height: 6px;
+  background: var(--accent); border-radius: 999px;
+  pointer-events: none; opacity: 0.4;
+  will-change: transform, opacity;
+}
+
+.cursor-ripple {
+  position: fixed; top: 0; left: 0; width: 26px; height: 26px;
+  margin: -13px 0 0 -13px; border: 1px solid var(--accent); border-radius: 50%;
+  pointer-events: none; z-index: 10048;
+  animation: cursorRipple 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes cursorRipple {
+  from { transform: scale(0.4); opacity: 0.85; }
+  to { transform: scale(2.6); opacity: 0; }
 }
 
 .cursor-symbol {
@@ -229,18 +241,35 @@ button { cursor: none; }
 }
 .hero-title .outline:hover { color: var(--text); }
 
-#matter-word { 
-  opacity: 1; 
-  -webkit-text-stroke: 1.5px #000 !important; 
-  color: transparent !important; 
-  transition: all 0.3s ease; 
+/* The hollow word Pikachu charges. It is a real button, so it is reachable
+   from the keyboard as well as by click. */
+.hero-title .hero-charge-word {
+  display: inline-block;
+  margin: 0; padding: 0;
+  border: 0; background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  cursor: none;
+  color: transparent;
+  -webkit-text-stroke: 1.8px #08243c;
+  transform-origin: 50% 60%;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
 }
-#matter-word.matter-charged {
+.hero-title .hero-charge-word:hover { color: rgba(8, 36, 60, 0.14); }
+.hero-title .hero-charge-word.is-charged {
   animation: matterFlicker 0.15s infinite alternate;
-  color: #FFD700 !important;
-  -webkit-text-stroke: 2px #000 !important;
-  text-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 40px rgba(255, 215, 0, 0.4);
+  color: #FFD700;
+  -webkit-text-stroke-color: #08243c;
+  text-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 44px rgba(255, 215, 0, 0.4);
 }
+.hero-title .hero-charge-word:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+
 @keyframes matterFlicker {
   0% { transform: scale(1.02); opacity: 1; }
   100% { transform: scale(0.98); opacity: 0.6; }
@@ -1379,7 +1408,7 @@ button { cursor: none; }
 @media (max-width: 768px) {
   /* Cursor Removal */
   body, a, button, * { cursor: auto !important; }
-  .cursor-dot, .cursor-symbol { display: none !important; }
+  .cursor-layer, .cursor-symbol, .cursor-ripple { display: none !important; }
   
   /* Nav Overlap Fix */
   .nav-container {

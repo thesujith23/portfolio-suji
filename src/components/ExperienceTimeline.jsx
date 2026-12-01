@@ -698,10 +698,9 @@ const ExperienceTimeline = () => {
       />
 
       <section id="education" className="section exp-section">
-        {/* A full sky, with a soft bank of clouds along the bottom so the
-            rider appears to climb up out of them. */}
-                <TornEdge className="exp-tear" fill="#111111" shadow={false} />
-
+        {/* The About panel above already ends in its own ragged tear, so this
+            section starts straight into sky — the dark strip that used to sit
+            here had a straight top edge, which read as a drawn line. */}
 
         <div className="exp-clouds" aria-hidden="true">
           <Cloud id="a" seed="3" className="exp-cloud exp-cloud-a" />

@@ -10,131 +10,173 @@ import ProjectsSection from './components/ProjectsSection';
 import SkillsSection from './components/SkillsSection';
 import SoundToggle from './components/SoundToggle';
 import PikaSprite from './components/PikaSprite';
-import { attachGlobalSounds, play, playChirp, unlockAudio } from './lib/sound';
+import SkyScene from './components/SkyScene';
+import SkyLoader from './components/SkyLoader';
+import { attachGlobalSounds, play, playChirp, unlockAudio, startAmbience, stopAmbience } from './lib/sound';
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 /* â•â•â•â•â•â•â•â• CURSOR â•â•â•â•â•â•â•â• */
+const TRAIL = [0.34, 0.28, 0.22, 0.17, 0.13, 0.1, 0.075, 0.055];
+
 function Cursor() {
-  const dotRef = useRef(null);
+  const coreRef = useRef(null);
+  const ringRef = useRef(null);
   const symbolRef = useRef(null);
+  const ghostRefs = useRef([]);
 
   useEffect(() => {
-    const dot = dotRef.current;
+    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const core = coreRef.current;
+    const ring = ringRef.current;
     const sym = symbolRef.current;
-    let x = 0, y = 0, tx = 0, ty = 0;
+    const ghosts = ghostRefs.current.filter(Boolean);
+    if (!core || !ring || !ghosts.length) return undefined;
+
+    const pts = ghosts.map(() => ({ x: 0, y: 0, a: 0 }));
+    let x = 0;
+    let y = 0;
+    let tx = 0;
+    let ty = 0;
+    let speed = 0;
+    let placed = false;
     let currentHover = null;
-    let reqId;
+    let raf = 0;
 
-    const move = (e) => {
-      tx = e.clientX; ty = e.clientY;
-      if (!reqId) reqId = requestAnimationFrame(tick);
+    const place = (el, px, py, extra = '') => {
+      el.style.transform = `translate3d(calc(${px.toFixed(2)}px - 50%), calc(${py.toFixed(2)}px - 50%), 0)${extra}`;
     };
+
+    /* One loop for the whole cursor: transforms only, and it parks itself as
+       soon as every ghost has caught up. */
     const tick = () => {
-      x += (tx - x) * 0.28; y += (ty - y) * 0.28;
-      if (dot) { dot.style.transform = `translate3d(calc(${x}px - 50%), calc(${y}px - 50%), 0)`; }
-      if (sym) { sym.style.transform = `translate3d(calc(${x}px - 50%), calc(${y}px - 50%), 0)`; }
-      // Once the dot has caught up there is nothing left to draw — stop the loop.
-      if (Math.abs(tx - x) < 0.08 && Math.abs(ty - y) < 0.08) { reqId = 0; return; }
-      reqId = requestAnimationFrame(tick);
+      raf = 0;
+      const fromX = x;
+      const fromY = y;
+      x += (tx - x) * 0.5;
+      y += (ty - y) * 0.5;
+      speed += (Math.min(2.6, Math.hypot(x - fromX, y - fromY)) - speed) * 0.2;
+
+      place(core, x, y);
+      place(ring, x, y);
+      if (sym) place(sym, x, y);
+
+      let px = x;
+      let py = y;
+      let moving = Math.abs(tx - x) > 0.1 || Math.abs(ty - y) > 0.1;
+      const stretch = 1 + Math.min(1.7, speed * 0.6);
+
+      for (let i = 0; i < ghosts.length; i += 1) {
+        const p = pts[i];
+        const prevX = p.x;
+        const prevY = p.y;
+        p.x += (px - p.x) * TRAIL[i];
+        p.y += (py - p.y) * TRAIL[i];
+        const mx = p.x - prevX;
+        const my = p.y - prevY;
+        if (Math.hypot(mx, my) > 0.4) p.a = (Math.atan2(my, mx) * 180) / Math.PI;
+        ghosts[i].style.transform =
+          `translate3d(calc(${p.x.toFixed(2)}px - 50%), calc(${p.y.toFixed(2)}px - 50%), 0) rotate(${p.a.toFixed(1)}deg) scale(${stretch.toFixed(2)}, 1)`;
+        ghosts[i].style.opacity = String(0.4 - i * 0.042 + Math.min(0.24, speed * 0.14));
+        if (Math.abs(px - p.x) > 0.1 || Math.abs(py - p.y) > 0.1) moving = true;
+        px = p.x;
+        py = p.y;
+      }
+
+      if (!moving && speed < 0.05) return;
+      raf = requestAnimationFrame(tick);
     };
 
-    const over = (e) => {
-      const target = e.target.closest('a,button,[data-hover]');
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    const move = (event) => {
+      tx = event.clientX;
+      ty = event.clientY;
+      if (!placed) {
+        placed = true;
+        x = tx;
+        y = ty;
+        pts.forEach((p) => { p.x = tx; p.y = ty; });
+      }
+      wake();
+    };
+
+    const over = (event) => {
+      const target = event.target.closest('a,button,[data-hover]');
       if (target === currentHover) return;
 
       currentHover = target;
       if (target) {
-        dot?.classList.add('expand');
+        ring.classList.add('is-hot');
         const symbol = target.getAttribute('data-symbol');
         if (symbol && sym) {
           sym.innerHTML = symbol;
           sym.classList.add('visible');
-          dot?.classList.add('hide');
+          core.classList.add('is-hidden');
+          ring.classList.add('is-hidden');
         } else {
-          if (sym) { sym.innerHTML = ''; sym.classList.remove('visible'); }
-          dot?.classList.remove('hide');
+          if (sym) {
+            sym.innerHTML = '';
+            sym.classList.remove('visible');
+          }
+          core.classList.remove('is-hidden');
+          ring.classList.remove('is-hidden');
         }
       }
     };
 
-    const out = (e) => {
-      const target = e.relatedTarget?.closest('a,button,[data-hover]');
+    const out = (event) => {
+      const target = event.relatedTarget?.closest('a,button,[data-hover]');
       if (target) return;
 
       currentHover = null;
-      if (dot) {
-        dot.classList.remove('expand');
-        dot.classList.remove('hide');
-      }
+      ring.classList.remove('is-hot', 'is-hidden');
+      core.classList.remove('is-hidden');
       if (sym) {
         sym.classList.remove('visible');
         sym.innerHTML = '';
       }
     };
 
-    window.addEventListener('mousemove', move);
+    const ripple = (event) => {
+      const node = document.createElement('span');
+      node.className = 'cursor-ripple';
+      node.style.left = `${event.clientX}px`;
+      node.style.top = `${event.clientY}px`;
+      document.body.appendChild(node);
+      window.setTimeout(() => node.remove(), 480);
+    };
+
+    window.addEventListener('mousemove', move, { passive: true });
+    window.addEventListener('pointerdown', ripple, { passive: true });
     document.addEventListener('mouseover', over);
     document.addEventListener('mouseout', out);
-    reqId = requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener('mousemove', move);
+      window.removeEventListener('pointerdown', ripple);
       document.removeEventListener('mouseover', over);
       document.removeEventListener('mouseout', out);
-      cancelAnimationFrame(reqId);
+      cancelAnimationFrame(raf);
     };
   }, []);
 
   return (
-    <>
-      <div className="cursor-dot" ref={dotRef} />
-      <div className="cursor-symbol" ref={symbolRef} />
-    </>
-  );
-}
-
-/* â•â•â•â•â•â•â•â• LOADER â•â•â•â•â•â•â•â• */
-function Loader({ onDone }) {
-  const counterRef = useRef(null);
-  const barRef = useRef(null);
-  const wrapRef = useRef(null);
-
-  useEffect(() => {
-    const tl = gsap.timeline({
-      onComplete: () => {
-        gsap.to(wrapRef.current, {
-          yPercent: -100, duration: 0.7, ease: 'power3.inOut',
-          onComplete: onDone,
-        });
-      },
-    });
-
-    tl.to(barRef.current, {
-      scaleX: 1, duration: 1.1, ease: 'power1.inOut',
-    });
-
-    // Counter
-    const obj = { val: 0 };
-    let lastTick = -10;
-    tl.to(obj, {
-      val: 100, duration: 1.1, ease: 'power1.inOut',
-      onUpdate: () => {
-        const val = Math.round(obj.val);
-        if (counterRef.current) counterRef.current.textContent = val;
-        if (val !== lastTick && val % 10 === 0) {
-          lastTick = val;
-          play('tick');
-        }
-      },
-    }, 0);
-  }, [onDone]);
-
-  return (
-    <div className="loader" ref={wrapRef}>
-      <div className="loader-counter" ref={counterRef}>0</div>
-      <div className="loader-bar-track"><div className="loader-bar" ref={barRef} /></div>
-      <div className="loader-text">Loading Experience</div>
+    <div className="cursor-layer" aria-hidden="true">
+      <span className="cursor-ring" ref={ringRef} />
+      {TRAIL.map((step, index) => (
+        <span
+          key={step}
+          className="cursor-ghost"
+          ref={(el) => { ghostRefs.current[index] = el; }}
+        />
+      ))}
+      <span className="cursor-core" ref={coreRef} />
+      <span className="cursor-symbol" ref={symbolRef} />
     </div>
   );
 }
@@ -233,74 +275,62 @@ function Nav() {
 }
 
 /* â•â•â•â•â•â•â•â• HERO â•â•â•â•â•â•â•â• */
-/* Old-school per-letter magnet: one <Magnetic> per character. */
-const MagneticWord = ({ text, strength = 0.55 }) => (
-  <>
-    {text.split('').map((char, index) => (
-      <Magnetic key={index} strength={strength} className="hero-magnet" style={{ verticalAlign: 'baseline' }}>
-        <span
-          className="piano-char"
-          onClick={(event) => {
-            play('pop', { rate: 0.85 + (index % 12) / 12 });
-            const el = event.currentTarget;
-            el.style.color = 'var(--accent)';
-            window.setTimeout(() => {
-              el.style.color = '';
-            }, 260);
-          }}
-        >
-          {char === ' ' ? '\u00A0' : char}
-        </span>
-      </Magnetic>
-    ))}
-  </>
-);
+/* Plain characters: the magnet now lives on the word, so 36 listeners turned
+   into one and no character measures itself on pointer move. */
+function Chars({ text, note = true }) {
+  return text.split('').map((char, index) => (
+    <span
+      key={`${char}-${index}`}
+      className="piano-char"
+      data-note={note ? '' : undefined}
+    >
+      {char === ' ' ? '\u00A0' : char}
+    </span>
+  ));
+}
 
 function Hero({ ready = true }) {
   const ref = useRef(null);
+  const altRef = useRef(null);
+  const [clock, setClock] = useState('--:--');
 
-  // Hide the lines immediately so nothing flashes while the loader wipes away.
+  /* Live IST clock in the telemetry strip. */
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    gsap.set(el.querySelectorAll('.line-inner'), { yPercent: 120 });
+    const tick = () => {
+      setClock(
+        new Date().toLocaleTimeString('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      );
+    };
+    tick();
+    const id = setInterval(tick, 20000);
+    return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !ready) return;
-    const tl = gsap.timeline({ delay: 0.15 });
-    tl.fromTo(el.querySelectorAll('.line-inner'), { yPercent: 120 }, { yPercent: 0, duration: 1.1, stagger: 0.12, ease: 'power4.out' });
-    tl.fromTo(el.querySelector('.hero-pre span'), { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, '-=0.5');
-    tl.fromTo(el.querySelector('.hero-action'), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, '-=0.3');
-    // Cartoon pop on the letters once each line has landed.
-    tl.fromTo(el.querySelectorAll('.piano-char'), { scale: 1.3, rotate: -6 }, { scale: 1, rotate: 0, duration: 0.5, stagger: 0.012, ease: 'back.out(2.2)' }, '-=0.9');
-  }, [ready]);
-
-  /* The hero holds still while About climbs over it: the whole panel shrinks
-     and dims slightly so the overlap reads as depth, not as a jump. */
+  /* The hero holds still while About climbs over it. The panel used to shrink
+     as a whole, which re-rasterised every blurred cloud layer on each scroll
+     tick; drifting the copy up reads the same and costs a transform. */
   useEffect(() => {
     const el = ref.current;
     const stage = el?.parentElement;
     if (!el || !stage || !stage.classList.contains('hero-stage')) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
-    const tween = gsap.fromTo(
-      el,
-      { scale: 1, opacity: 1 },
-      {
-        scale: 0.94,
-        opacity: 0.55,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: stage,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.5,
-          invalidateOnRefresh: true,
-        },
-      }
-    );
+    const copy = el.querySelector('.hero-copy');
+    if (!copy) return undefined;
+
+    const tween = gsap.timeline({
+      scrollTrigger: {
+        trigger: stage,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.5,
+        invalidateOnRefresh: true,
+      },
+    }).fromTo(copy, { y: 0, opacity: 1 }, { y: -54, opacity: 0.22, ease: 'none' }, 0);
 
     return () => {
       tween.scrollTrigger?.kill();
@@ -308,54 +338,255 @@ function Hero({ ready = true }) {
     };
   }, []);
 
+  /* Word-level magnet: eight targets, one pointer listener, and rects cached
+     on layout change only. This was the hero's hover jank. */
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
+
+    const words = Array.from(el.querySelectorAll('[data-magnet]'));
+    if (!words.length) return undefined;
+
+    const targets = words.map((word) => ({
+      cx: 0,
+      cy: 0,
+      x: gsap.quickTo(word, 'x', { duration: 0.85, ease: 'elastic.out(1, 0.5)' }),
+      y: gsap.quickTo(word, 'y', { duration: 0.85, ease: 'elastic.out(1, 0.5)' }),
+    }));
+
+    const measure = () => {
+      words.forEach((word, index) => {
+        const rect = word.getBoundingClientRect();
+        targets[index].cx = rect.left + rect.width / 2;
+        targets[index].cy = rect.top + rect.height / 2;
+      });
+    };
+
+    const RADIUS = 180;
+    const STRENGTH = 0.16;
+    let px = 0;
+    let py = 0;
+    let pending = false;
+
+    const apply = () => {
+      pending = false;
+      targets.forEach((target) => {
+        const dx = px - target.cx;
+        const dy = py - target.cy;
+        const distance = Math.hypot(dx, dy);
+        if (distance > RADIUS) {
+          target.x(0);
+          target.y(0);
+          return;
+        }
+        const falloff = (1 - distance / RADIUS) ** 2;
+        target.x(dx * STRENGTH * falloff);
+        target.y(Math.max(-9, Math.min(9, dy * STRENGTH * falloff)));
+      });
+    };
+
+    const move = (event) => {
+      px = event.clientX;
+      py = event.clientY;
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(apply);
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('pointermove', move, { passive: true });
+    const settle = window.setTimeout(measure, 2800);
+    document.fonts?.ready.then(measure).catch(() => {});
+
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('pointermove', move);
+      words.forEach((word) => {
+        gsap.killTweensOf(word);
+        gsap.set(word, { clearProps: 'transform' });
+      });
+    };
+  }, []);
+
+  /* Altitude telemetry climbs from the ground to 2,400 m across the stage. */
+  useEffect(() => {
+    const el = ref.current;
+    const stage = el?.parentElement;
+    if (!el || !stage || !stage.classList.contains('hero-stage')) return undefined;
+
+    let last = -1;
+    const trigger = ScrollTrigger.create({
+      trigger: stage,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: (self) => {
+        const alt = Math.round(self.progress * 2400);
+        if (alt === last) return;
+        last = alt;
+        if (altRef.current) altRef.current.textContent = `${alt.toLocaleString('en-IN')} m`;
+      },
+    });
+
+    return () => trigger.kill();
+  }, []);
+
+  /* Copy starts hidden so the loader can hand over into a choreographed entry. */
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const targets = el.querySelectorAll('.hero-status, .hero-pre span, .hero-actions, .hero-hud');
+    const lines = el.querySelectorAll('.hero-title .line-inner');
+    gsap.set(targets, { opacity: 0, y: 18 });
+    gsap.set(lines, { yPercent: 110 });
+
+    return () => {
+      gsap.set(targets, { clearProps: 'opacity,transform' });
+      gsap.set(lines, { clearProps: 'transform' });
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !ready) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      tl.to('.hero-status', { opacity: 1, y: 0, duration: 0.6 })
+        .to('.hero-pre span', { opacity: 1, y: 0, duration: 0.6 }, '-=0.4')
+        .to('.hero-title .line-inner', { yPercent: 0, duration: 1.05, stagger: 0.08 }, '-=0.45')
+        .to('.hero-actions', { opacity: 1, y: 0, duration: 0.65 }, '-=0.65')
+        .to('.hero-hud', { opacity: 1, y: 0, duration: 0.65 }, '-=0.5');
+    }, ref);
+
+    return () => ctx.revert();
+  }, [ready]);
+
+  const goWork = (event) => {
+    event.preventDefault();
+    if (window.lenis) window.lenis.scrollTo('#work', { offset: -70 });
+    else document.querySelector('#work')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  /* Clicking the hollow word asks Pikachu for a bolt. */
+  const chargeWord = (event) => {
+    event.stopPropagation();
+    play('zap', { volume: 0.55 });
+    window.dispatchEvent(new CustomEvent('pika-zap-request'));
+  };
+
+  const onTitleClick = (event) => {
+    const char = event.target.closest('.piano-char');
+    if (!char || char.closest('.hero-charge-word')) return;
+    play('pop', { rate: 0.85 + Math.random() * 0.5 });
+    char.style.color = 'var(--accent)';
+    window.setTimeout(() => { char.style.color = ''; }, 260);
+  };
+
   return (
     <section className="hero" id="home" ref={ref}>
-      <div className="hero-rays" aria-hidden="true" />
-      <span className="hero-burst" aria-hidden="true">Portfolio</span>
-      <span className="hero-hire" aria-hidden="true">hire me</span>
-      <svg className="hero-arrow" viewBox="0 0 140 136" fill="none" aria-hidden="true">
-        <path className="hero-arrow-line" d="M10 10c16 52 42 72 80 84" />
-        <path className="hero-arrow-head" d="M90 94l-20-9M90 94l-3-21" />
-      </svg>
-      <div className="hero-scroll" aria-hidden="true">
-        <span className="hero-scroll-word">scroll</span>
-        <span className="hero-scroll-chev" />
-      </div>
-      <div className="hero-pre" style={{ position: 'relative', zIndex: 1 }}><span style={{ opacity: 0 }}>Software Engineer — Full Stack Developer</span></div>
-      <h1 className="hero-title" style={{ position: 'relative', zIndex: 1, pointerEvents: 'auto' }}>
-        <span className="line" style={{ paddingBottom: '10px' }}><span className="line-inner"><span style={{ whiteSpace: 'nowrap' }}><MagneticWord text="Building" strength={0.8} /></span></span></span>
-        <span className="line" style={{ paddingBottom: '10px' }}><span className="line-inner"><span className="italic" style={{ whiteSpace: 'nowrap' }}><MagneticWord text="digital" strength={0.8} /></span></span></span>
-        <span className="line" style={{ paddingBottom: '10px' }}><span className="line-inner"><span style={{ whiteSpace: 'nowrap' }}><MagneticWord text="experiences" strength={0.8} /></span></span></span>
-        <span className="line" style={{ paddingBottom: '10px' }}><span className="line-inner"><span style={{ whiteSpace: 'nowrap' }}><MagneticWord text="that" strength={0.8} /></span>&nbsp;<span className="outline" id="matter-word" style={{ whiteSpace: 'nowrap' }}><MagneticWord text="matter" strength={0.8} /></span></span></span>
-      </h1>
+      <SkyScene ready={ready}>
+        <div className="hero-inner">
+          <div className="hero-copy">
+            <span className="hero-status">
+              <i className="hero-status__dot" />
+              Open to product engineering roles — 2026
+            </span>
 
-      <div className="hero-action" style={{ opacity: 0, position: 'absolute', bottom: '48px', right: '100px', zIndex: 10 }}>
-        <Magnetic>
-          <div className="resume-btn-wrap">
-            <div className="resume-orbit">
-              <span className="resume-orbit-dot"></span>
-              <span className="resume-orbit-dot"></span>
-              <span className="resume-orbit-dot"></span>
+            <div className="hero-pre">
+              <span>Software Engineer — Full Stack Developer</span>
             </div>
-            <a href="/Sujiiithh_Resume.pdf" target="_blank" rel="noopener noreferrer" className="resume-btn-creative" data-hover>
-              <span className="btn-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-              </span>
-              <span className="btn-label">Résumé</span>
-            </a>
-            <span className="resume-btn-tag">Résumé</span>
+
+            <h1 className="hero-title" onClick={onTitleClick}>
+              <span className="line"><span className="line-inner">
+                <span className="hero-line">
+                  <span className="hero-word" data-magnet><Chars text="Building" /></span>
+                </span>
+              </span></span>
+              <span className="line"><span className="line-inner">
+                <span className="hero-line">
+                  <span className="hero-word italic" data-magnet><Chars text="digital" /></span>
+                </span>
+              </span></span>
+              <span className="line"><span className="line-inner">
+                <span className="hero-line">
+                  <span className="hero-word" data-magnet><Chars text="experiences" /></span>
+                </span>
+              </span></span>
+              <span className="line"><span className="line-inner">
+                <span className="hero-line">
+                  <span className="hero-word" data-magnet><Chars text="that" /></span>{' '}
+                  <button
+                    type="button"
+                    id="hero-charge-word"
+                    className="hero-word hero-charge-word"
+                    data-magnet
+                    data-hover
+                    data-symbol="⚡"
+                    onClick={chargeWord}
+                    aria-label="Summon Pikachu's lightning into the word matter"
+                  >
+                    <Chars text="matter" note={false} />.
+                  </button>
+                </span>
+              </span></span>
+            </h1>
+
+            <div className="hero-actions">
+              <Magnetic>
+                <div className="resume-btn-wrap">
+                  <div className="resume-orbit">
+                    <span className="resume-orbit-dot"></span>
+                    <span className="resume-orbit-dot"></span>
+                    <span className="resume-orbit-dot"></span>
+                  </div>
+                  <a href="/Sujiiithh_Resume.pdf" target="_blank" rel="noopener noreferrer" className="resume-btn-creative" data-hover>
+                    <span className="btn-icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                      </svg>
+                    </span>
+                    <span className="btn-label">Résumé</span>
+                  </a>
+                  <span className="resume-btn-tag">Résumé</span>
+                </div>
+              </Magnetic>
+
+              <a className="hero-explore" href="#work" onClick={goWork} data-hover>
+                Explore the work <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+
+            <div className="hero-hud" aria-label="Sky telemetry">
+              <span>12.9141° N · 74.8560° E</span>
+              <i />
+              <span ref={altRef}>0 m</span>
+              <i />
+              <span>NW 12 km/h</span>
+              <i />
+              <span className="hero-hud__sector" data-sector>SECTOR 01 / HOME</span>
+              <i />
+              <span>{clock} IST</span>
+            </div>
           </div>
-        </Magnetic>
+        </div>
+      </SkyScene>
+
+      <div className="hero-scroll" aria-hidden="true">
+        <span>scroll</span>
+        <span className="hero-scroll-chev" />
       </div>
     </section>
   );
 }
-
-
 
 /* â•â•â•â•â•â•â•â• ABOUT â•â•â•â•â•â•â•â• */
 function About() {
@@ -599,6 +830,11 @@ function About() {
           </span>
         ))}
       </div>
+
+      {/* The panel ends in its own ragged edge instead of a straight cut: the
+          solid part of the strip sits inside the panel, so only the rip ever
+          meets the sky. */}
+      <TornEdge className="about-tear" fill="#111111" shadow={false} rim="transparent" />
     </section>
   );
 }
@@ -943,7 +1179,7 @@ function PikaPet() {
 
     // Cache the anchor elements once instead of querying them every frame.
     const els = {
-      matter: document.querySelector('#matter-word'),
+      matter: document.querySelector('#hero-charge-word'),
       path: document.querySelector('#pika-lightning-path'),
       coaster: document.querySelector('.exp-section'),
       seat: document.querySelector('#slide-seat'),
@@ -963,6 +1199,31 @@ function PikaPet() {
       }
       rafRef.current = idle ? window.setTimeout(loop, 240) : requestAnimationFrame(loop);
     };
+
+    /* The hero's hollow word can ask for a bolt on click, on top of the
+       ambient zap the loop already fires. */
+    let zapTimer = 0;
+    const onZapRequest = () => {
+      if (window._zapping) return;
+      window._zapping = true;
+      window._lastZap = Date.now();
+      window._zapPhase = 'charging';
+      window._matterCharged = false;
+      if (els.path) els.path.style.opacity = 0;
+      els.matter?.classList.remove('is-charged');
+      setPetState('sparking');
+      schedule();
+      window.clearTimeout(zapTimer);
+      zapTimer = window.setTimeout(() => {
+        window._zapping = false;
+        window._zapPhase = 'idle';
+        if (els.path) els.path.style.opacity = 0;
+        els.matter?.classList.remove('is-charged');
+        setPetState('idle');
+        window._lastZap = Date.now();
+      }, 1500);
+    };
+    window.addEventListener('pika-zap-request', onZapRequest);
     const onVisibility = () => {
       if (document.hidden) return;
       cancelAnimationFrame(rafRef.current);
@@ -1049,7 +1310,7 @@ function PikaPet() {
         window._zapping = false;
         window._zapPhase = 'idle';
         if (pathEl) pathEl.style.opacity = 0;
-        matterEl?.classList.remove('matter-charged');
+        matterEl?.classList.remove('is-charged');
       }
 
       if (window._zapping) {
@@ -1095,7 +1356,7 @@ function PikaPet() {
 
           if (progress >= 1 && !window._matterCharged) {
             window._matterCharged = true;
-            matterEl.classList.add('matter-charged');
+            matterEl.classList.add('is-charged');
           }
         }
         if (petRef.current) {
@@ -1125,7 +1386,7 @@ function PikaPet() {
         window._zapping = false;
         window._zapPhase = 'idle';
         if (pathEl) pathEl.style.opacity = 0;
-        matterEl?.classList.remove('matter-charged');
+        matterEl?.classList.remove('is-charged');
         window.__pika.gated += 1;
         window._lastZap = Date.now();
       }
@@ -1156,7 +1417,7 @@ function PikaPet() {
 
           setTimeout(() => {
             if (pathEl) pathEl.style.opacity = 0;
-            if (matterEl) matterEl.classList.remove('matter-charged');
+            if (matterEl) matterEl.classList.remove('is-charged');
             window._zapping = false;
             setPetState('idle');
             window._lastZap = Date.now();
@@ -1323,6 +1584,8 @@ function PikaPet() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('mousemove', onMouse);
       window.removeEventListener('pika-speak', onPikaSpeak);
+      window.removeEventListener('pika-zap-request', onZapRequest);
+      window.clearTimeout(zapTimer);
     };
   }, []);
 
@@ -1437,6 +1700,11 @@ export default function App() {
     }
   });
 
+  /* The loader leaves in two beats: `loaded` releases the hero copy so it
+     enters behind the parting paper, and `loaderGone` is what finally unmounts
+     the sheet. */
+  const [loaderGone, setLoaderGone] = useState(() => loaded);
+
   const handleLoaderDone = useCallback(() => {
     try {
       window.sessionStorage.setItem('sujith-visited', '1');
@@ -1446,8 +1714,33 @@ export default function App() {
     setLoaded(true);
   }, []);
 
+  const handleLoaderGone = useCallback(() => setLoaderGone(true), []);
+
   // One delegated listener for every click and hover sound.
   useEffect(() => attachGlobalSounds(), []);
+
+  /* Hero air: wind and birdsong while the sky is the thing on screen, gone as
+     soon as it is not. The context is built now and starts audible on the first
+     gesture the browser accepts. */
+  useEffect(() => {
+    if (!loaded) return undefined;
+    startAmbience();
+
+    let away = false;
+    const onScroll = () => {
+      const next = window.scrollY > window.innerHeight * 0.85;
+      if (next === away) return;
+      away = next;
+      if (away) stopAmbience();
+      else startAmbience();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      stopAmbience();
+    };
+  }, [loaded]);
 
   /* Offscreen sections keep their infinite CSS animations ticking (clouds,
      rays, marquees). Marking the visible ones lets CSS park the rest. */
@@ -1497,18 +1790,20 @@ export default function App() {
     let ticker = null;
 
     if (!reduceMotion) {
-      // Slow, long glide on wheel; touch stays native, which is smoother on phones.
+      // Short glide on wheel; touch stays native, which is smoother on phones.
       lenis = new Lenis({
         // Duration mode (not lerp) so the glide takes the same wall-clock time
         // on a 60Hz laptop and a 120Hz screen instead of running twice as fast.
-        duration: 2.05,
-        easing: (t) => 1 - Math.pow(1 - t, 3.4),
+        // 2.05s used to trail the wheel by a visible beat, which reads as lag;
+        // 1.15s still glides but lands with the input.
+        duration: 1.15,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
         direction: 'vertical',
         gestureDirection: 'vertical',
         smoothWheel: true,
         syncTouch: false,
         mouseMultiplier: 1,
-        touchMultiplier: 1.5,
+        touchMultiplier: 1.2,
         infinite: false,
       });
       window.lenis = lenis;
@@ -1527,15 +1822,17 @@ export default function App() {
 
     // Accent colour follows the section you are in.
     const accents = [
-      ['#home', '#F62440', '246, 36, 64'],
-      ['#about', '#F65540', '246, 85, 64'],
-      ['#education', '#22D3EE', '34, 211, 238'],
-      ['#work', '#A78BFA', '167, 139, 250'],
-      ['#skills', '#F62440', '246, 36, 64'],
-      ['#contact', '#F62440', '246, 36, 64'],
+      ['#home', '#F62440', '246, 36, 64', 'SECTOR 01 / HOME'],
+      ['#about', '#F65540', '246, 85, 64', 'SECTOR 02 / ABOUT'],
+      ['#education', '#22D3EE', '34, 211, 238', 'SECTOR 03 / EXPERIENCE'],
+      ['#work', '#A78BFA', '167, 139, 250', 'SECTOR 04 / WORK'],
+      ['#skills', '#F62440', '246, 36, 64', 'SECTOR 05 / SKILLS'],
+      ['#contact', '#F62440', '246, 36, 64', 'SECTOR 06 / CONTACT'],
     ];
+    // The HUD reads the same triggers, so the strip is navigation, not decoration.
+    const sectorEl = document.querySelector('[data-sector]');
     const accentTriggers = accents
-      .map(([selector, color, rgb]) => {
+      .map(([selector, color, rgb, sector]) => {
         const el = document.querySelector(selector);
         if (!el) return null;
         return ScrollTrigger.create({
@@ -1544,8 +1841,12 @@ export default function App() {
           end: 'bottom 45%',
           onToggle: (self) => {
             if (!self.isActive) return;
+            // About sits over the hero at scroll 0, so it must not claim the
+            // HUD there; below that it is the section being read.
+            if (selector === '#about' && window.scrollY < window.innerHeight * 0.28) return;
             root.style.setProperty('--accent', color);
             root.style.setProperty('--accent-rgb', rgb);
+            if (sectorEl) sectorEl.textContent = sector;
           },
         });
       })
@@ -1568,7 +1869,7 @@ export default function App() {
     <>
       <Cursor />
       <SoundToggle />
-      {!loaded && <Loader onDone={handleLoaderDone} />}
+      {!loaderGone && <SkyLoader onDone={handleLoaderDone} onGone={handleLoaderGone} />}
       <Nav />
       <main>
         <div className="hero-stage">

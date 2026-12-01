@@ -957,7 +957,7 @@
 /* ── Performance: cheap scrolling on laptops and phones ── */
 .pika-sprite { will-change: transform; }
 @media (hover: none) {
-  .cursor-dot, .cursor-symbol { display: none; }
+  .cursor-layer, .cursor-symbol, .cursor-ripple { display: none; }
 }
 @media (max-width: 900px) {
   /* A rotating 140vmax layer is the single heaviest paint on the page. */
@@ -1739,7 +1739,61 @@
    section is on screen, and it freezes under the pointer.
    ════════════════════════════════════════════════════════════ */
 
-.skills { overflow: hidden; }
+/* ════════════════════════════════════════════
+   PROJECTS → SKILLS — a ripped sheet, not a rule
+   The paper page ends and the dark Skills sheet begins on a tear: tilted,
+   pulled deep in three places, with the page's cream cut edge showing as
+   thickness and one corner peeled back toward the reader. Different in
+   character from the flat, fine-grained About tear.
+   ════════════════════════════════════════════ */
+.skills { position: relative; }
+
+.skills-rip {
+  position: absolute;
+  /* 1px into the sheet, so no hairline of page can show at the join. */
+  left: 0;
+  right: 0;
+  top: -56px;
+  height: 62px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.rip-sheet {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The peeled corner is its own fixed-size SVG so it keeps its shape at every
+   width instead of being stretched with the rip. */
+.rip-curl {
+  position: absolute;
+  left: 60%;
+  top: -5px;
+  display: block;
+  width: 178px;
+  height: 108px;
+}
+
+.rip-crumb {
+  position: absolute;
+  display: block;
+  background: #f4efe2;
+  opacity: 0.85;
+}
+.rip-crumb--a { left: 41%; top: 44px; width: 7px; height: 5px; clip-path: polygon(0 30%, 74% 0, 100% 62%, 26% 100%); }
+.rip-crumb--b { left: 55%; top: 52px; width: 5px; height: 4px; opacity: 0.6; clip-path: polygon(12% 0, 100% 24%, 68% 100%, 0 66%); }
+.rip-crumb--c { left: 82%; top: 47px; width: 6px; height: 4px; opacity: 0.7; clip-path: polygon(0 0, 92% 34%, 60% 100%, 10% 74%); }
+
+@media (max-width: 860px) {
+  .skills-rip { top: -46px; height: 46px; }
+  .rip-curl { left: 58%; top: -4px; width: 128px; height: 78px; }
+}
+
+@media (max-width: 480px) {
+  .rip-crumb { display: none; }
+}
 
 .skills-rails {
   display: flex;
@@ -1945,6 +1999,21 @@ body,
   box-shadow: 0 -24px 60px rgba(9, 10, 15, 0.26);
 }
 .about.about-pinned { min-height: 100svh; }
+
+/* The panel's own torn bottom edge. It hangs past the panel so its solid part
+   overlaps the last couple of pixels of About and its rip is what the sky
+   starts from — no straight boundary to read as a line. */
+.about-tear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -46px;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: 60px;
+  pointer-events: none;
+}
 
 /* The hero holds still inside its stage while About climbs a full viewport
    over it; only once About's top hits the top of the screen does the pin and
@@ -4761,8 +4830,11 @@ body,
    flush on the section's own edge with no shadow to trace.
    ════════════════════════════════════════════════════════════ */
 .exp-section {
+  /* Flat #f0fbff at the bottom edge: Projects now opens in that exact colour,
+     and the soft white radial that used to sit here made the last row whiter
+     than the row below it, which is what showed up as the seam. The bank still
+     gives the horizon its glow. */
   background:
-    radial-gradient(120% 72% at 50% 104%, #ffffff 0%, rgba(255, 255, 255, 0) 62%),
     linear-gradient(180deg, #2b86cd 0%, #3d9ad9 12%, #5cb2e7 28%, #83c9f0 46%, #aedcf7 64%, #d3eeff 80%, #f0fbff 100%);
 }
 .exp-tear { top: 0; height: 54px; }
@@ -6019,4 +6091,173 @@ body,
   .pbox-case-side .pbox-case-quote {
     max-height: calc(2 * 1.4em + 9px);
   }
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROJECTS — the paper page
+   Starts in the horizon tone Experience ends on, then warms into
+   paper. The bottom stays plain paper: the hand-off to Skills is a
+   torn sheet edge (see the Skills seam below), not a cloud band.
+   ════════════════════════════════════════════════════════════ */
+#work {
+  padding-bottom: 108px;
+  /* Starts in the horizon tone Experience ends on, then warms into paper. The
+     bottom is plain paper: the hand-off to Skills is a torn sheet edge. */
+  background:
+    linear-gradient(180deg, #f0fbff 0, rgba(240, 251, 255, 0.92) 70px, rgba(246, 251, 252, 0.42) 260px, rgba(251, 247, 238, 0) 520px),
+    radial-gradient(74% 52% at 50% 32%, #ffffff 0%, rgba(255, 255, 255, 0) 72%),
+    #fbf7ee;
+}
+#work > .projects-head,
+#work .pbox-stage { position: relative; z-index: 2; }
+
+.projects-cloud {
+  position: absolute;
+  display: block;
+  width: 440px;
+  height: 200px;
+  opacity: 0.9;
+  will-change: transform;
+}
+.projects-cloud .cloud-art { width: 100%; height: 100%; }
+
+.projects-cloud-bank {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: -96px;
+  display: block;
+  height: 240px;
+}
+.projects-cloud-bank-inner {
+  position: absolute;
+  inset: 0;
+  display: block;
+  filter: blur(18px);
+  opacity: 0.9;
+  background:
+    radial-gradient(closest-side at 16% 88%, #ffffff 0 62%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(closest-side at 38% 94%, #ffffff 0 64%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(closest-side at 62% 90%, #ffffff 0 60%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(closest-side at 84% 96%, #ffffff 0 62%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* ════════════════════════════════════════════
+   EXPERIENCE → PROJECTS — the same weather
+   Experience closes on a pale horizon and a cloud bank; Projects opens in
+   that same tone and hangs the same cut-outs and the same bank along its top
+   edge, so the sky carries over the seam instead of stopping at it.
+   ════════════════════════════════════════════ */
+/* A 1px overlap, so sub-pixel layout can never leave a hairline of page
+   background between the sky and the paper. */
+#work { margin-top: -1px; }
+
+#work > .projects-head { padding-top: 118px !important; }
+
+/* Experience's own bank used to be clipped in a dead straight line by its
+   container right at the section edge, which is the line that showed up at the
+   hand-off. It now dissolves over its last stretch instead, into the clouds
+   that hang across the seam from the Projects side. */
+.exp-clouds {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 150px), rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 150px), rgba(0, 0, 0, 0) 100%);
+}
+
+.projects-clouds-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Starts above the seam so the clouds hang over Experience's last cloud bank
+     instead of being sliced in a straight line by their own container. */
+  top: -140px;
+  z-index: 1;
+  height: 480px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, 0.7) 42%, transparent 82%);
+  mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, 0.7) 42%, transparent 82%);
+}
+
+/* White on a near-white horizon needs a shadow to read at all, or the clouds
+   are there and invisible. */
+/* A soft haze band sitting on the seam itself. Two elements meeting edge to
+   edge always leave a hairline of contrast on screen; a bright horizon haze
+   across the join removes it from both sides at once. */
+.projects-clouds-top::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 80px;
+  height: 120px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.82) 52%, rgba(255, 255, 255, 0) 100%);
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+.projects-clouds-top .projects-cloud {
+  filter: drop-shadow(0 12px 20px rgba(118, 162, 202, 0.22));
+}
+
+.projects-cloud.pc-t1 {
+  left: -9%;
+  top: 22px;
+  width: 560px;
+  height: 252px;
+  opacity: 0.95;
+  animation: cloudDriftA 72s ease-in-out infinite alternate;
+}
+.projects-cloud.pc-t2 {
+  right: -11%;
+  top: 2px;
+  width: 620px;
+  height: 279px;
+  opacity: 0.9;
+  animation: cloudDriftB 84s ease-in-out infinite alternate;
+}
+.projects-cloud.pc-t3 {
+  left: 31%;
+  top: -56px;
+  width: 500px;
+  height: 225px;
+  opacity: 0.6;
+  animation: cloudDriftA 92s ease-in-out infinite alternate-reverse;
+}
+
+/* Same bank as Experience, only hung from the top edge: the circles ride above
+   the seam and their lower halves are what shows. */
+.projects-cloud-bank--top {
+  top: 22px;
+  bottom: auto;
+  height: 260px;
+}
+.projects-cloud-bank--top .projects-cloud-bank-inner {
+  background: none;
+  filter: blur(13px);
+}
+.projects-cloud-bank--top i {
+  position: absolute;
+  top: 0;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 72%, #ffffff 0 56%, #eaf5ff 80%, rgba(234, 245, 255, 0) 100%);
+}
+.projects-cloud-bank--top i:nth-child(1) { left: -2%; width: 380px; height: 300px; }
+.projects-cloud-bank--top i:nth-child(2) { left: 16%; width: 300px; height: 250px; }
+.projects-cloud-bank--top i:nth-child(3) { left: 38%; width: 340px; height: 280px; }
+.projects-cloud-bank--top i:nth-child(4) { left: 60%; width: 320px; height: 270px; }
+.projects-cloud-bank--top i:nth-child(5) { left: 80%; width: 360px; height: 290px; }
+
+@media (max-width: 860px) {
+  #work { padding-bottom: 92px; }
+  #work > .projects-head { padding-top: 92px !important; }
+  .projects-clouds-top { top: -100px; height: 350px; }
+  .projects-cloud.pc-t1 { width: 380px; height: 171px; top: 14px; }
+  .projects-cloud.pc-t2 { width: 420px; height: 189px; top: -6px; }
+  .projects-cloud.pc-t3 { display: none; }
+  .projects-cloud-bank--top { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-cloud { animation: none !important; }
 }
