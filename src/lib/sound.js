@@ -52,6 +52,8 @@ export function setMuted(next) {
   } catch {
     /* private mode — ignore */
   }
+  if (muted) pauseAmbience();
+  else if (ambienceWanted) resumeAmbience();
   emit();
 }
 
@@ -80,6 +82,8 @@ export function unlockAudio() {
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   unlocked = true;
+  // A gesture is also what lets the hero's wind and birdsong start.
+  if (ambienceWanted && !muted) resumeAmbience();
 }
 
 function getNoise() {
@@ -270,6 +274,143 @@ export function playChirp(volume = 0.4) {
   } catch {
     /* autoplay blocked — ignore */
   }
+}
+
+/* ── Hero ambience ─────────────────────────────────────── */
+/* Wind and birdsong, synthesized like everything else here: a low-passed noise
+   bed with a slow gain LFO for the air, and short panned chirp phrases every so
+   often. It only ever runs while the hero is what you are looking at, and it
+   obeys the same mute switch as the UI sounds. */
+
+let ambience = null;
+let ambienceWanted = false;
+
+function buildAmbience() {
+  if (ambience || !ctx || !master) return ambience;
+  const buf = getNoise();
+  if (!buf) return null;
+
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 460;
+  filter.Q.value = 0.55;
+
+  const gain = ctx.createGain();
+  gain.gain.value = 0.0001;
+
+  // Slow swell so the wind breathes instead of hissing.
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.07;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.value = 0.013;
+  lfo.connect(lfoGain);
+  lfoGain.connect(gain.gain);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(master);
+  src.start();
+  lfo.start();
+
+  ambience = { src, gain, lfo, timer: 0 };
+  return ambience;
+}
+
+function chirpNote({ freq, dur, gain, delay, pan }) {
+  const t0 = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  osc.frequency.exponentialRampToValueAtTime(freq * 1.28, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g);
+  if (typeof ctx.createStereoPanner === 'function') {
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    g.connect(panner);
+    panner.connect(master);
+  } else {
+    g.connect(master);
+  }
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+
+function sing() {
+  if (!ctx || muted) return;
+  const notes = 2 + Math.floor(Math.random() * 3);
+  const base = 2200 + Math.random() * 1200;
+  const pan = Math.random() * 1.2 - 0.6;
+  for (let i = 0; i < notes; i += 1) {
+    chirpNote({
+      freq: base * (1 + i * 0.06),
+      dur: 0.05 + Math.random() * 0.05,
+      gain: 0.008 + Math.random() * 0.006,
+      delay: i * (0.07 + Math.random() * 0.05),
+      pan,
+    });
+  }
+}
+
+function scheduleCall() {
+  if (!ambience || ambience.timer) return;
+  ambience.timer = window.setTimeout(() => {
+    if (!ambience) return;
+    ambience.timer = 0;
+    if (!ambienceWanted || muted || document.hidden) return;
+    sing();
+    scheduleCall();
+  }, 6000 + Math.random() * 8000);
+}
+
+function fadeAmbience(to, duration) {
+  if (!ctx || !ambience) return;
+  const now = ctx.currentTime;
+  const { gain } = ambience;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+  gain.gain.linearRampToValueAtTime(Math.max(0.0001, to), now + duration);
+}
+
+function pauseAmbience() {
+  if (!ambience) return;
+  window.clearTimeout(ambience.timer);
+  ambience.timer = 0;
+  fadeAmbience(0.0001, 0.5);
+}
+
+function resumeAmbience() {
+  if (!ctx || muted) return;
+  if (!buildAmbience()) return;
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  fadeAmbience(0.05, 2.2);
+  scheduleCall();
+}
+
+export function startAmbience() {
+  ambienceWanted = true;
+  if (muted) return;
+  unlockAudio();
+  resumeAmbience();
+}
+
+export function stopAmbience() {
+  ambienceWanted = false;
+  pauseAmbience();
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseAmbience();
+    else if (ambienceWanted && !muted) resumeAmbience();
+  });
 }
 
 /* ── Global delegation ─────────────────────────────────── */
