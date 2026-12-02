@@ -4,6 +4,7 @@ import {
 } from 'framer-motion';
 import { play } from '../lib/sound';
 import SlideRider from './SlideRider';
+import StaticSlide from './StaticSlide';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import TornEdge from './TornEdge';
@@ -545,6 +546,24 @@ const ExperienceTimeline = () => {
   const [activeIndex, setActiveIndex] = useState(null);
   /* Mount the WebGL chute only when its section gets close to the viewport. */
   const [slideReady, setSlideReady] = useState(() => typeof IntersectionObserver === 'undefined');
+  /* Phones and tablets draw the chute with SVG instead of paying for a WebGL
+     context: the canvas was the single biggest cost while this section scrolls. */
+  const [smallScreen, setSmallScreen] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 768 ||
+        window.matchMedia('(hover: none) and (pointer: coarse)').matches),
+  );
+
+  useEffect(() => {
+    const sync = () =>
+      setSmallScreen(
+        window.innerWidth <= 768 ||
+          window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+      );
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
 
   /* Creating the WebGL context is a long, blocking job (it was the single
      biggest hitch when scrolling in). Mounting it here, while the browser is
@@ -554,28 +573,47 @@ const ExperienceTimeline = () => {
     const el = timelineRef.current;
     const warm = () => setSlideReady(true);
 
+    /* Small or touch devices show the drawn chute, so the WebGL chunk is never
+       fetched there — warming it would download and boot three.js for nothing.
+       The same check runs again on resize, so widening the window (or rotating
+       a tablet into a desktop layout) still picks the 3D chute up. */
+    const tooSmall = () =>
+      window.innerWidth <= 768 ||
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
     let idleId;
     let timer;
-    if (typeof window.requestIdleCallback === 'function') {
-      idleId = window.requestIdleCallback(warm, { timeout: 3000 });
-    } else {
-      timer = window.setTimeout(warm, 2000);
-    }
-
     let io;
-    if (el && typeof IntersectionObserver !== 'undefined') {
-      io = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) return;
-          setSlideReady(true);
-          io.disconnect();
-        },
-        { rootMargin: '150% 0px' },
-      );
-      io.observe(el);
-    }
+    let started = false;
+
+    const start = () => {
+      if (started || tooSmall()) return;
+      started = true;
+
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(warm, { timeout: 3000 });
+      } else {
+        timer = window.setTimeout(warm, 2000);
+      }
+
+      if (el && typeof IntersectionObserver !== 'undefined') {
+        io = new IntersectionObserver(
+          ([entry]) => {
+            if (!entry.isIntersecting) return;
+            warm();
+            io.disconnect();
+          },
+          { rootMargin: '150% 0px' },
+        );
+        io.observe(el);
+      }
+    };
+
+    start();
+    window.addEventListener('resize', start);
 
     return () => {
+      window.removeEventListener('resize', start);
       io?.disconnect();
       if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
       if (timer) window.clearTimeout(timer);
@@ -786,10 +824,14 @@ const ExperienceTimeline = () => {
           </div>
 
           <div className="timeline-container" ref={timelineRef}>
-            {slideReady && (
-              <Suspense fallback={null}>
-                <ThreeSlide activeIndex={activeStop} />
-              </Suspense>
+            {smallScreen ? (
+              <StaticSlide />
+            ) : (
+              slideReady && (
+                <Suspense fallback={null}>
+                  <ThreeSlide activeIndex={activeStop} />
+                </Suspense>
+              )
             )}
 
             <SlideRider containerRef={timelineRef} />

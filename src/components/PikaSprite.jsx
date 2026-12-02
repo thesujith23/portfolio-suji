@@ -80,7 +80,9 @@ export default function PikaSprite({ expression = 'idle' }) {
         </g>
       </g>
 
-      <g filter="url(#pkFur)">
+      {/* Classed so phones can drop the displacement filter: a filtered SVG
+          that moves every frame is re-rasterised every frame. */}
+      <g className="pk-fur" filter="url(#pkFur)">
         {/* Fur tufts where the plush puffs out at the cheeks and hips */}
         <path d="M21.8 26.6 L18.4 25.8 L21.2 29.6 Z" fill="url(#pkBody)" />
         <path d="M50.2 26.6 L53.6 25.8 L50.8 29.6 Z" fill="url(#pkBody)" />

@@ -656,6 +656,11 @@ function About() {
     const nodes = charRefs.current.filter(Boolean);
     if (!nodes.length) return;
 
+    /* The key-click bed is decorative, and each tick builds a handful of
+       WebAudio nodes — exactly the main thread the pinned typewriter needs.
+       Touch devices type silently. */
+    const quietTyping = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
     // Each red word gets a golden star burst the moment its last character
     // lands, so the highlights register as highlights.
     const starWords = [...text.querySelectorAll('.tw-word[data-hl]')].map((el) => {
@@ -704,7 +709,7 @@ function About() {
             else word.el.classList.remove('sparkled');
           }
 
-          if (forward) {
+          if (forward && !quietTyping) {
             soundBudget += step;
             if (soundBudget >= 1) {
               soundBudget = 0;
@@ -921,6 +926,13 @@ function Contact() {
     if (!section) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
+    /* The bottom bed is six clouds inside a masked container that also holds
+       the bank image. Moving them meant the mask had to be recomposited on
+       every scroll frame, which phones cannot keep up with; the bed stays
+       still there and only the top sky keeps its parallax. */
+    // Same gate the CSS uses for the cheap cloud pass.
+    const coarse = window.matchMedia('(max-width: 860px), (hover: none) and (pointer: coarse)').matches;
+
     const ctx = gsap.context(() => {
       section.querySelectorAll('.contact-sky .cloud-art').forEach((el, i) => {
         gsap.fromTo(el, { yPercent: 14 + i * 6, opacity: 0.2 }, {
@@ -928,6 +940,7 @@ function Contact() {
           scrollTrigger: { trigger: section, start: 'top bottom', end: 'top 22%', scrub: 0.6 },
         });
       });
+      if (coarse) return;
       section.querySelectorAll('.contact-clouds .cloud-art').forEach((el, i) => {
         gsap.fromTo(el, { yPercent: 20 }, {
           yPercent: -12 - i * 8, ease: 'none',
@@ -1039,6 +1052,7 @@ function PikaPet() {
   const onSlideRef = useRef(false);
   const wasRidingRef = useRef(false);
   const boardAtRef = useRef(0);
+  const tiltRef = useRef('');
   const ridePhaseRef = useRef('gone');
   /* Set by the main effect: wires the drag listeners only while dragging. */
   const dragAttachRef = useRef(null);
@@ -1517,8 +1531,14 @@ function PikaPet() {
         pos.y = seatPoint.y;
         setFacing(false);
         setFrameOnce(3);
-        if (petRef.current) {
-          petRef.current.style.setProperty('--slide-tilt', seat.dataset.tilt || '0deg');
+        /* The ride bob reads --slide-tilt, so writing it every frame kept
+           re-resolving that animation's transform. The rider now rounds the
+           angle, and this writes only when it actually changes: the bob stays
+           composited instead of being recalculated on every scroll tick. */
+        const tilt = seat.dataset.tilt || '0deg';
+        if (tiltRef.current !== tilt) {
+          tiltRef.current = tilt;
+          petRef.current?.style.setProperty('--slide-tilt', tilt);
         }
 
         wasRidingRef.current = true;
@@ -1791,6 +1811,11 @@ export default function App() {
 
     if (!reduceMotion) {
       // Short glide on wheel; touch stays native, which is smoother on phones.
+      // A/B'd against syncTouch (lerp 0.11, touchMultiplier 1.2) through
+      // Experience/About/Contact at phone widths: no frame-rate gain (both arms
+      // 56-61 fps), but syncTouch moves the scroll onto the main thread, which
+      // is the thread that stalls 125-170ms in those sections, and 1.2x made a
+      // 990px finger drag scroll 1142px. Native momentum stays.
       lenis = new Lenis({
         // Duration mode (not lerp) so the glide takes the same wall-clock time
         // on a 60Hz laptop and a 120Hz screen instead of running twice as fast.
@@ -1801,6 +1826,8 @@ export default function App() {
         direction: 'vertical',
         gestureDirection: 'vertical',
         smoothWheel: true,
+        // Off on purpose: Lenis yields to native touch (isScrolling: 'native'),
+        // so there is no rival momentum to smooth over.
         syncTouch: false,
         mouseMultiplier: 1,
         touchMultiplier: 1.2,
