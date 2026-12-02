@@ -1913,11 +1913,6 @@ export default function App() {
         <Contact />
       </main>
       <PikaPet />
-      <footer className="footer">
-        <span>Â© 2026 Sujith</span>
-        <span>Designed & Built with React + GSAP</span>
-        <a href="https://github.com/thesujith23" target="_blank" rel="noreferrer">github.com/thesujith23</a>
-      </footer>
     </>
   );
 }
