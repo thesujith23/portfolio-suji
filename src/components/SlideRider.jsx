@@ -79,7 +79,10 @@ export default function SlideRider({ containerRef }) {
           const point = pointAt(progress);
           phase = 'ride';
           design = { x: point.x, y: point.y, z: point.z + BED_LIFT };
-          tilt = Math.max(-18, Math.min(18, point.angle + 90));
+          // Half-degree steps: the sprite cannot show more than that, and an
+          // unrounded value changed almost every frame, which meant a dataset
+          // write plus a style recalculation of the ride bob each frame.
+          tilt = Math.round(Math.max(-18, Math.min(18, point.angle + 90)) * 2) / 2;
         } else {
           const u = Math.min(1, (progress - 1) / 0.16);
           design = fallAt(u);
@@ -132,7 +135,7 @@ export default function SlideRider({ containerRef }) {
 
       if (lastTilt !== tilt) {
         lastTilt = tilt;
-        seat.dataset.tilt = `${tilt.toFixed(2)}deg`;
+        seat.dataset.tilt = `${tilt}deg`;
       }
       if (phaseChanged) {
         lastPhase = phase;

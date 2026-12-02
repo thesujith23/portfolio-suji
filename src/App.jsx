@@ -926,6 +926,13 @@ function Contact() {
     if (!section) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
+    /* The bottom bed is six clouds inside a masked container that also holds
+       the bank image. Moving them meant the mask had to be recomposited on
+       every scroll frame, which phones cannot keep up with; the bed stays
+       still there and only the top sky keeps its parallax. */
+    // Same gate the CSS uses for the cheap cloud pass.
+    const coarse = window.matchMedia('(max-width: 860px), (hover: none) and (pointer: coarse)').matches;
+
     const ctx = gsap.context(() => {
       section.querySelectorAll('.contact-sky .cloud-art').forEach((el, i) => {
         gsap.fromTo(el, { yPercent: 14 + i * 6, opacity: 0.2 }, {
@@ -933,6 +940,7 @@ function Contact() {
           scrollTrigger: { trigger: section, start: 'top bottom', end: 'top 22%', scrub: 0.6 },
         });
       });
+      if (coarse) return;
       section.querySelectorAll('.contact-clouds .cloud-art').forEach((el, i) => {
         gsap.fromTo(el, { yPercent: 20 }, {
           yPercent: -12 - i * 8, ease: 'none',
@@ -1044,6 +1052,7 @@ function PikaPet() {
   const onSlideRef = useRef(false);
   const wasRidingRef = useRef(false);
   const boardAtRef = useRef(0);
+  const tiltRef = useRef('');
   const ridePhaseRef = useRef('gone');
   /* Set by the main effect: wires the drag listeners only while dragging. */
   const dragAttachRef = useRef(null);
@@ -1522,8 +1531,14 @@ function PikaPet() {
         pos.y = seatPoint.y;
         setFacing(false);
         setFrameOnce(3);
-        if (petRef.current) {
-          petRef.current.style.setProperty('--slide-tilt', seat.dataset.tilt || '0deg');
+        /* The ride bob reads --slide-tilt, so writing it every frame kept
+           re-resolving that animation's transform. The rider now rounds the
+           angle, and this writes only when it actually changes: the bob stays
+           composited instead of being recalculated on every scroll tick. */
+        const tilt = seat.dataset.tilt || '0deg';
+        if (tiltRef.current !== tilt) {
+          tiltRef.current = tilt;
+          petRef.current?.style.setProperty('--slide-tilt', tilt);
         }
 
         wasRidingRef.current = true;

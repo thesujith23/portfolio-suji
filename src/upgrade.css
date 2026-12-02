@@ -6282,6 +6282,15 @@ body,
   }
   .exp-cloud .cloud-art { filter: none; }
   .exp-cloud-bank { filter: none; }
+  /* The eight cut-outs themselves were still blurred 6–7px. A blur that wide
+     is re-rendered whenever the section composites, which is every scroll
+     tick; flat images look the same at phone size. */
+  .exp-cloud { filter: none !important; }
+
+  /* Pikachu's fur is a turbulence displacement filter. The sprite is filtered
+     SVG that is moved on every frame of the ride, so the filter was
+     re-rasterised on every frame — the single biggest cost of the slide. */
+  .pika-svg .pk-fur { filter: none; }
 
   /* Contact sky: ten more of those layers, and these were also moved by
      GSAP every scroll frame. Drift and shadow go; the parallax stays,
@@ -6297,6 +6306,11 @@ body,
      through the pin repainted hundreds of glyphs a frame. Characters now
      fade in place and only the letter being typed does the pop. */
   .about-pinned .typewriter-char {
+    /* Scale is gone on phones as well: ~300 inline boxes growing their own
+       layer while the section is pinned was the rest of the About cost.
+       Opacity only, so the typing is composited. The last character still
+       pops, because an animation beats a normal declaration. */
+    transform: none;
     transition: opacity 0.18s linear !important;
   }
   .about-pinned .typewriter-char.is-on {
