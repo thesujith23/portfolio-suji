@@ -81,11 +81,15 @@ export function fallAt(uRaw) {
   return { x, y, z: from.z };
 }
 
+/* Design space has y growing upward (the chute runs from -130 to -920), but
+   an SVG's y grows downward. This is the same flip the rider applies in
+   SlideRider (`-onBed.y / SLIDE_H * height`), so the drawn chute and Pikachu
+   share one axis and land in the 0…1000 box of a plain viewBox. */
 export function slideSvgPath(steps = 180) {
   let d = '';
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    d += `${i ? 'L' : 'M'}${baseX(t).toFixed(1)} ${baseY(t).toFixed(1)}`;
+    d += `${i ? 'L' : 'M'}${baseX(t).toFixed(1)} ${(-baseY(t)).toFixed(1)}`;
   }
   return d;
 }
