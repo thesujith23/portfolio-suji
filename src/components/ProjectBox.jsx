@@ -9,6 +9,10 @@ gsap.registerPlugin(ScrollTrigger);
 
 const N = PROJECTS.length;
 
+/* The first project is the featured one: its card rests in the popped-up
+   (`.is-hot`) state instead of dropping back into the crate. */
+const FEATURED = 0;
+
 /* ── Carton geometry (ported 1:1 from the reference) ──────
    A 0×0 anchor carries the perspective; `.pbox3` is the 800×260 floor
    centred on it. Cards are 224×304 planes hinged on their own bottom edge,
@@ -32,15 +36,15 @@ const START = (FLOOR_W - SPAN) / 2 - 150;
 const CARDS = PROJECTS.map((_, i) => ({ left: START + i * STEP, top: -174 }));
 
 /* The single headline figure printed on each card face. */
-const BIG = ['MERN', 'RAG', 'AI', 'MERN', 'CRUD', 'ML'];
+const BIG = ['MERN', 'RAG', 'SHOP', 'AI', 'MERN', 'ML'];
 
 /* One line under the figure, kept short enough to read sideways. */
 const LINES = [
   'QR to kitchen, live',
   'cited answers from PDFs',
+  'candles, poured by hand',
   'pose-tracked workouts',
   'spend, mapped monthly',
-  'inventory end to end',
   'meals that fit you',
 ];
 
@@ -136,7 +140,7 @@ export default function ProjectBox() {
   const [activeIndex, setActiveIndex] = useState(null);
   /* Which card is lifted: set from the card itself or from its caption under
      the box, so both ends of the interaction light up together. */
-  const [hoverIndex, setHoverIndex] = useState(null);
+  const [hoverIndex, setHoverIndex] = useState(FEATURED);
   /* Which screenshot the case-study stage is showing. */
   const [activeShot, setActiveShot] = useState(0);
   const triggerRef = useRef(null);
@@ -148,7 +152,7 @@ export default function ProjectBox() {
   const dragX = useRef(null);
 
   const setHot = useCallback((index) => setHoverIndex(index), []);
-  const clearHot = useCallback(() => setHoverIndex(null), []);
+  const clearHot = useCallback(() => setHoverIndex(FEATURED), []);
 
   /* The lift cannot live on CSS :hover — raising a 3D plane moves it out from
      under the cursor, which cancels the hover and drops the card instantly.
@@ -159,7 +163,7 @@ export default function ProjectBox() {
 
   const openProject = useCallback((index, el) => {
     if (el) triggerRef.current = el;
-    setHoverIndex(null);
+    setHoverIndex(FEATURED);
     setActiveIndex(index);
     setOpenIndex(index);
     setActiveShot(0);
@@ -188,7 +192,7 @@ export default function ProjectBox() {
     /* Focus would immediately re-light the card back on a phone; clear after
        the trigger's focus event has been delivered. */
     if (window.matchMedia('(max-width: 820px)').matches) {
-      window.setTimeout(() => setHoverIndex(null), 0);
+      window.setTimeout(() => setHoverIndex(FEATURED), 0);
     }
     play('close');
   }, []);
@@ -347,7 +351,14 @@ export default function ProjectBox() {
                 >
                   <span className="pbox-wk-top">
                     {cardArt(p) && (
-                      <img className="pbox-wk-logo" src={cardArt(p)} alt="" loading="lazy" decoding="async" />
+                      <img
+                        className="pbox-wk-logo"
+                        src={cardArt(p)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                      />
                     )}
                     <span className="pbox-wk-tag">{p.idx}</span>
                   </span>
@@ -386,7 +397,10 @@ export default function ProjectBox() {
 
       {/* The list under the crate, like the reference: number, name, stack.
           Hovering an entry lifts its card out of the box; clicking opens it. */}
-      <ol className={`pbox-captions${hoverIndex !== null ? ' has-hot' : ''}`} aria-label="Projects in the crate">
+      <ol
+        className={`pbox-captions${hoverIndex !== null && hoverIndex !== FEATURED ? ' has-hot' : ''}`}
+        aria-label="Projects in the crate"
+      >
         {PROJECTS.map((p, i) => (
           <li key={p.idx}>
             <button
@@ -574,6 +588,7 @@ export default function ProjectBox() {
                         alt={`${active.name} — screen ${activeShot + 1}`}
                         loading="lazy"
                         decoding="async"
+                        onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
                       />
                     </span>
                     <figcaption>
