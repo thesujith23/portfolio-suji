@@ -33,7 +33,8 @@ const STEP = 111;
 const SPAN = (N - 1) * STEP;
 const START = (FLOOR_W - SPAN) / 2 - 150;
 
-const CARDS = PROJECTS.map((_, i) => ({ left: START + i * STEP, top: -174 }));
+/* Reverse the physical slots while keeping project numbers and navigation in order. */
+const CARDS = PROJECTS.map((_, i) => ({ left: START + (N - 1 - i) * STEP, top: -174 }));
 
 /* The single headline figure printed on each card face. */
 const BIG = ['MERN', 'SPACE', 'SHOP', 'AI', 'MERN', 'ML'];
