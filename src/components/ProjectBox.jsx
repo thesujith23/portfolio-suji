@@ -9,9 +9,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 const N = PROJECTS.length;
 
-/* The first project is the featured one: its card rests in the popped-up
-   (`.is-hot`) state instead of dropping back into the crate. */
-const FEATURED = 0;
+/* Expense Tracker stays lifted when no other card is active. */
+const FEATURED = PROJECTS.findIndex((project) => project.idx === '05');
 
 /* ── Carton geometry (ported 1:1 from the reference) ──────
    A 0×0 anchor carries the perspective; `.pbox3` is the 800×260 floor
@@ -37,12 +36,12 @@ const START = (FLOOR_W - SPAN) / 2 - 150;
 const CARDS = PROJECTS.map((_, i) => ({ left: START + (N - 1 - i) * STEP, top: -174 }));
 
 /* The single headline figure printed on each card face. */
-const BIG = ['MERN', 'SPACE', 'SHOP', 'AI', 'MERN', 'ML'];
+const BIG = ['MERN', 'RAG', 'SHOP', 'AI', 'MERN', 'ML'];
 
 /* One line under the figure, kept short enough to read sideways. */
 const LINES = [
   'QR to kitchen, live',
-  'cited space research',
+  'FAISS + BM25 + Groq',
   'candles, poured by hand',
   'pose-tracked workouts',
   'spend, mapped monthly',
