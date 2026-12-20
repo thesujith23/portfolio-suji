@@ -36,12 +36,12 @@ const START = (FLOOR_W - SPAN) / 2 - 150;
 const CARDS = PROJECTS.map((_, i) => ({ left: START + i * STEP, top: -174 }));
 
 /* The single headline figure printed on each card face. */
-const BIG = ['MERN', 'RAG', 'SHOP', 'AI', 'MERN', 'ML'];
+const BIG = ['MERN', 'SPACE', 'SHOP', 'AI', 'MERN', 'ML'];
 
 /* One line under the figure, kept short enough to read sideways. */
 const LINES = [
   'QR to kitchen, live',
-  'cited answers from PDFs',
+  'cited space research',
   'candles, poured by hand',
   'pose-tracked workouts',
   'spend, mapped monthly',
