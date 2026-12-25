@@ -9,12 +9,11 @@ import TornEdge from './components/TornEdge';
 import ProjectsSection from './components/ProjectsSection';
 import SkillsSection from './components/SkillsSection';
 import SoundToggle from './components/SoundToggle';
-import AnalyticsConsent from './components/AnalyticsConsent';
 import PikaSprite from './components/PikaSprite';
 import SkyScene from './components/SkyScene';
 import SkyLoader from './components/SkyLoader';
 import { attachGlobalSounds, play, playChirp, unlockAudio, startAmbience, stopAmbience } from './lib/sound';
-import { initAnalytics, openConsentPanel } from './lib/analytics';
+import { initAnalytics } from './lib/analytics';
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -976,10 +975,7 @@ function Contact() {
 
       <p className="contact-hint reveal-up">
         psst, these work on your keyboard too:{' '}
-        <kbd>E</kbd> <kbd>L</kbd> <kbd>G</kbd>{' '}
-        <button type="button" className="contact-privacy" onClick={openConsentPanel}>
-          privacy
-        </button>
+        <kbd>E</kbd> <kbd>L</kbd> <kbd>G</kbd>
       </p>
 
       <div className="contact-keys reveal-up">
@@ -1747,8 +1743,7 @@ export default function App() {
   // One delegated listener for every click and hover sound.
   useEffect(() => attachGlobalSounds(), []);
 
-  /* Analytics: attaches its single click listener, and loads the GA tag
-     only in a production build with consent given (or ?ga=1 locally). */
+  /* Analytics loads automatically in production. */
   useEffect(() => {
     initAnalytics();
   }, []);
@@ -1927,7 +1922,6 @@ export default function App() {
         <Contact />
       </main>
       <PikaPet />
-      <AnalyticsConsent />
     </>
   );
 }
