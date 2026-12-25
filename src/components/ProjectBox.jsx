@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PROJECTS } from '../lib/projects';
 import { play } from '../lib/sound';
+import { track } from '../lib/analytics';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -167,6 +168,9 @@ export default function ProjectBox() {
     setActiveIndex(index);
     setOpenIndex(index);
     setActiveShot(0);
+    /* One event per open, whichever card, caption or dot started it. */
+    const project = PROJECTS[index];
+    track('project_click', { project_id: project?.idx, project_name: project?.name });
     play('click');
   }, []);
 
@@ -520,6 +524,9 @@ export default function ProjectBox() {
                         rel="noopener noreferrer"
                         className="pbox-case-btn"
                         data-hover
+                        data-ga="live_site"
+                        data-ga-location="project"
+                        data-ga-project={active.idx}
                       >
                         Live site <span aria-hidden="true">↗</span>
                       </a>
@@ -531,6 +538,9 @@ export default function ProjectBox() {
                         rel="noopener noreferrer"
                         className={`pbox-case-btn${active.liveUrl ? ' ghost' : ''}`}
                         data-hover
+                        data-ga="github"
+                        data-ga-location="project"
+                        data-ga-project={active.idx}
                       >
                         <GithubMark /> GitHub <span aria-hidden="true">↗</span>
                       </a>

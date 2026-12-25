@@ -1,4 +1,26 @@
-# React + Vite
+# Sujith Portfolio
+
+## Google Analytics
+
+The portfolio uses GA4 measurement ID `G-MXDDPEMK7H` by default. To use a
+different property, set `VITE_GA_MEASUREMENT_ID` in `.env.local` or in your
+hosting provider's build environment, then rebuild and deploy.
+
+Analytics loads in production after the visitor allows it. Visitors can
+change their choice using **privacy** in the Contact section. The portfolio
+tracks page views, project opens, résumé clicks, and contact and project links.
+
+For a local production check, run `npm run build` and `npm run preview`,
+then open the preview URL with `?ga=1` and allow analytics. This sends events
+to the configured property. Use GA4 Realtime or DebugView to verify receipt.
+Ordinary development and preview visits do not send analytics.
+
+## Development
+
+Run `npm install`, then `npm run dev`. Use `npm run build` for a production
+build.
+
+## React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

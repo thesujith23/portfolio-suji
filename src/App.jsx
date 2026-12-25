@@ -9,10 +9,12 @@ import TornEdge from './components/TornEdge';
 import ProjectsSection from './components/ProjectsSection';
 import SkillsSection from './components/SkillsSection';
 import SoundToggle from './components/SoundToggle';
+import AnalyticsConsent from './components/AnalyticsConsent';
 import PikaSprite from './components/PikaSprite';
 import SkyScene from './components/SkyScene';
 import SkyLoader from './components/SkyLoader';
 import { attachGlobalSounds, play, playChirp, unlockAudio, startAmbience, stopAmbience } from './lib/sound';
+import { initAnalytics, openConsentPanel } from './lib/analytics';
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -546,7 +548,7 @@ function Hero({ ready = true }) {
                     <span className="resume-orbit-dot"></span>
                     <span className="resume-orbit-dot"></span>
                   </div>
-                  <a href="/Sujiiithh_Resume.pdf" target="_blank" rel="noopener noreferrer" className="resume-btn-creative" data-hover>
+                  <a href="/Sujiiithh_Resume.pdf" target="_blank" rel="noopener noreferrer" className="resume-btn-creative" data-hover data-ga="resume">
                     <span className="btn-icon">
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -974,7 +976,10 @@ function Contact() {
 
       <p className="contact-hint reveal-up">
         psst, these work on your keyboard too:{' '}
-        <kbd>E</kbd> <kbd>L</kbd> <kbd>G</kbd>
+        <kbd>E</kbd> <kbd>L</kbd> <kbd>G</kbd>{' '}
+        <button type="button" className="contact-privacy" onClick={openConsentPanel}>
+          privacy
+        </button>
       </p>
 
       <div className="contact-keys reveal-up">
@@ -987,6 +992,9 @@ function Contact() {
             rel={item.href.startsWith('http') ? 'noreferrer' : undefined}
             data-hover
             data-key={item.key}
+            data-ga={item.key === 'e' ? 'contact' : item.key === 'l' ? 'linkedin' : 'github'}
+            data-ga-channel={item.label.toLowerCase()}
+            data-ga-location="contact"
             ref={(el) => { keyRefs.current[item.key] = el; }}
             style={{ '--kc': item.kc, '--kd': item.kd }}
           >
@@ -1739,6 +1747,12 @@ export default function App() {
   // One delegated listener for every click and hover sound.
   useEffect(() => attachGlobalSounds(), []);
 
+  /* Analytics: attaches its single click listener, and loads the GA tag
+     only in a production build with consent given (or ?ga=1 locally). */
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+
   /* Hero air: wind and birdsong while the sky is the thing on screen, gone as
      soon as it is not. The context is built now and starts audible on the first
      gesture the browser accepts. */
@@ -1913,6 +1927,7 @@ export default function App() {
         <Contact />
       </main>
       <PikaPet />
+      <AnalyticsConsent />
     </>
   );
 }
