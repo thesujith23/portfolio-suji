@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title">
+  <title id="title">GitHub Code Reader access flow</title>
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#11152d"/><stop offset="1" stop-color="#29204b"/></linearGradient>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#a69df8" stroke-opacity=".12"/></pattern></defs>
+  <rect width="960" height="600" rx="22" fill="url(#bg)"/><rect width="960" height="600" rx="22" fill="url(#grid)"/>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="44" y="53" fill="#a99cff" font-size="15" font-weight="700" letter-spacing="3">PROJECT 05 / ACCESS FLOW</text>
+    <text x="44" y="108" fill="#f7f5ff" font-size="43" font-weight="750">Repository access</text>
+    <text x="46" y="142" fill="#bdb9d9" font-size="21">Authentication and user-controlled selection</text>
+    <path d="M93 214V474" stroke="#7767dd" stroke-width="3"/>
+    <g fill="#252442" stroke="#514b7e" stroke-width="1.5">
+      <rect x="135" y="184" width="767" height="94" rx="16"/>
+      <rect x="135" y="302" width="767" height="94" rx="16"/>
+      <rect x="135" y="420" width="767" height="94" rx="16"/>
+    </g>
+    <g fill="#6654d9" stroke="#b2a5ff" stroke-width="2"><circle cx="93" cy="231" r="25"/><circle cx="93" cy="349" r="25"/><circle cx="93" cy="467" r="25"/></g>
+    <g fill="#fff" font-size="20" font-weight="700" text-anchor="middle"><text x="93" y="238">1</text><text x="93" y="356">2</text><text x="93" y="474">3</text></g>
+    <g fill="#f2efff" font-size="25" font-weight="650"><text x="164" y="223">Sign in</text><text x="164" y="341">Authorize GitHub</text><text x="164" y="459">Select repositories</text></g>
+    <g fill="#aaa6cb" font-size="18"><text x="164" y="252">Authenticate with the dashboard</text><text x="164" y="370">Connect the GitHub App</text><text x="164" y="488">Expose chosen repositories to MCP tools</text></g>
+  </g>
+</svg>

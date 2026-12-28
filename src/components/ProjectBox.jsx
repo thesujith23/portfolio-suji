@@ -10,7 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 const N = PROJECTS.length;
 
-/* Expense Tracker stays lifted when no other card is active. */
+/* The featured project stays lifted when no other card is active. */
 const FEATURED = PROJECTS.findIndex((project) => project.idx === '05');
 
 /* ── Carton geometry (ported 1:1 from the reference) ──────
@@ -37,7 +37,7 @@ const START = (FLOOR_W - SPAN) / 2 - 150;
 const CARDS = PROJECTS.map((_, i) => ({ left: START + (N - 1 - i) * STEP, top: -174 }));
 
 /* The single headline figure printed on each card face. */
-const BIG = ['MERN', 'RAG', 'SHOP', 'AI', 'MERN', 'ML'];
+const BIG = ['MERN', 'RAG', 'SHOP', 'AI', 'MCP', 'ML'];
 
 /* One line under the figure, kept short enough to read sideways. */
 const LINES = [
@@ -45,7 +45,7 @@ const LINES = [
   'FAISS + BM25 + Groq',
   'candles, poured by hand',
   'pose-tracked workouts',
-  'spend, mapped monthly',
+  'GitHub code reader',
   'meals that fit you',
 ];
 
@@ -76,7 +76,7 @@ const skin = (color) => ({
 const cardArt = (project) => project.mainImg || project.poster || project.sideImg1 || null;
 
 const sheetShots = (project) =>
-  [...new Set([project.mainImg || project.poster, project.sideImg1, project.sideImg2].filter(Boolean))];
+  [...new Set((project.screenshots || [project.mainImg || project.poster, project.sideImg1, project.sideImg2]).filter(Boolean))];
 
 /* The little address pill in the case-study stage's browser chrome. */
 const hostOf = (project) => {
@@ -603,7 +603,7 @@ export default function ProjectBox() {
                     </span>
                     <figcaption>
                       <b>{String(activeShot + 1).padStart(2, '0')}</b>
-                      {SHOT_LABELS[activeShot] || 'Screen'}
+                      {active.screenshotLabels?.[activeShot] || SHOT_LABELS[activeShot] || 'Screen'}
                       <span className="pbox-case-stage-total">
                         {String(shots.length).padStart(2, '0')}
                       </span>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title">
+  <title id="title">MCP repository tools</title>
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#11152d"/><stop offset="1" stop-color="#29204b"/></linearGradient>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#a69df8" stroke-opacity=".12"/></pattern></defs>
+  <rect width="960" height="600" rx="22" fill="url(#bg)"/><rect width="960" height="600" rx="22" fill="url(#grid)"/>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="44" y="53" fill="#a99cff" font-size="15" font-weight="700" letter-spacing="3">PROJECT 05 / TOOL CATALOG</text>
+    <text x="44" y="108" fill="#f7f5ff" font-size="43" font-weight="750">MCP tools</text>
+    <text x="46" y="142" fill="#bdb9d9" font-size="21">Structured operations for AI clients</text>
+    <rect x="45" y="177" width="870" height="370" rx="20" fill="#1c1c36" stroke="#514b7e" stroke-width="2"/>
+    <g font-family="Consolas,monospace" font-size="22" fill="#e4dfff">
+      <g fill="#302956"><rect x="67" y="200" width="826" height="63" rx="10"/><rect x="67" y="279" width="826" height="63" rx="10"/><rect x="67" y="358" width="826" height="63" rx="10"/><rect x="67" y="437" width="826" height="63" rx="10"/></g>
+      <text x="92" y="240">list_repositories</text><text x="92" y="319">list_files / read_file</text>
+      <text x="92" y="398">search_code</text><text x="92" y="477">run_tests</text>
+    </g>
+    <g fill="#aaa6cb" font-size="18" text-anchor="end"><text x="865" y="240">Discover</text><text x="865" y="319">Read</text><text x="865" y="398">Find</text><text x="865" y="477">Approval required</text></g>
+    <g fill="#67e8c1"><circle cx="76" cy="231" r="3"/><circle cx="76" cy="310" r="3"/><circle cx="76" cy="389" r="3"/></g>
+    <circle cx="76" cy="468" r="3" fill="#f6c66f"/>
+  </g>
+</svg>

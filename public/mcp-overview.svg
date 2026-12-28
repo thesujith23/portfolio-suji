@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">GitHub Code Reader — MCP architecture</title>
+  <desc id="desc">ChatGPT and Claude connect through an MCP server to selected GitHub repositories.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#11152d"/><stop offset="1" stop-color="#211b46"/></linearGradient>
+    <linearGradient id="core" x2="1" y2="1"><stop stop-color="#6355d9"/><stop offset="1" stop-color="#342987"/></linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#a69df8" stroke-opacity=".12"/></pattern>
+    <filter id="glow" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+  </defs>
+  <rect width="960" height="600" rx="22" fill="url(#bg)"/>
+  <rect width="960" height="600" rx="22" fill="url(#grid)"/>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="44" y="53" fill="#a99cff" font-size="15" font-weight="700" letter-spacing="3">PROJECT 05 / SYSTEM OVERVIEW</text>
+    <text x="44" y="106" fill="#f7f5ff" font-size="43" font-weight="750">GitHub Code Reader</text>
+    <text x="46" y="141" fill="#bdb9d9" font-size="21">A Model Context Protocol bridge for code exploration</text>
+    <g fill="#aaa3d3" font-size="14" font-weight="700" letter-spacing="2">
+      <text x="56" y="204">AI CLIENTS</text><text x="384" y="204">MCP SERVER</text><text x="722" y="204">GITHUB</text>
+    </g>
+    <g fill="none" stroke="#8e7ff4" stroke-width="3">
+      <path d="M244 279H291Q308 279 308 296V335Q308 351 326 351H367"/>
+      <path d="M244 414H291Q308 414 308 397V367Q308 351 326 351"/>
+      <path d="M602 351H678Q695 351 695 334V304Q695 287 713 287H729"/>
+      <path d="M695 351V395Q695 412 713 412H729"/>
+    </g>
+    <g fill="#b5aaff"><circle cx="308" cy="351" r="6"/><circle cx="695" cy="351" r="6"/></g>
+    <g fill="#242441" stroke="#514b7e" stroke-width="1.5">
+      <rect x="48" y="232" width="196" height="94" rx="15"/>
+      <rect x="48" y="367" width="196" height="94" rx="15"/>
+      <rect x="729" y="244" width="183" height="86" rx="15"/>
+      <rect x="729" y="369" width="183" height="86" rx="15"/>
+    </g>
+    <g fill="#e4dfff" font-size="22" font-weight="650">
+      <text x="70" y="270">ChatGPT</text><text x="70" y="405">Claude</text>
+      <text x="750" y="279">Files</text><text x="750" y="404">Actions</text>
+    </g>
+    <g fill="#aaa6cb" font-size="15"><text x="70" y="297">MCP client</text><text x="70" y="432">MCP client</text><text x="750" y="303">Selected repos</text><text x="750" y="428">Approved tests</text></g>
+    <rect x="373" y="252" width="228" height="202" rx="23" fill="#7662ff" opacity=".5" filter="url(#glow)"/>
+    <rect x="367" y="246" width="235" height="204" rx="22" fill="url(#core)" stroke="#a99cff" stroke-width="2"/>
+    <g fill="none" stroke="#e2dcff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m428 290-18 15 18 15m48-30 18 15-18 15m-16-36-12 42"/>
+    </g>
+    <text x="391" y="372" fill="#fff" font-size="37" font-weight="750">MCP</text>
+    <text x="391" y="404" fill="#ddd8ff" font-size="18">Tool server</text>
+    <path d="M46 502H912" stroke="#514b7e"/>
+    <circle cx="54" cy="540" r="5" fill="#67e8c1"/>
+    <text x="69" y="547" fill="#bdb9d9" font-size="18">OAuth-protected access</text>
+    <text x="912" y="547" text-anchor="end" fill="#a99cff" font-size="16" font-weight="700" letter-spacing="2">NODE.JS / GITHUB API</text>
+  </g>
+</svg>
