@@ -463,6 +463,12 @@ export default function ProjectBox() {
                 </button>
               </div>
 
+              {(active.liveUrl || active.github) && (
+                <div className="pbox-mobile-links">
+                  {active.liveUrl && <a href={active.liveUrl} target="_blank" rel="noopener noreferrer" data-ga="live_site" data-ga-location="project" data-ga-project={active.idx}>Live site ↗</a>}
+                  {active.github && <a href={active.github} target="_blank" rel="noopener noreferrer" data-ga="github" data-ga-location="project" data-ga-project={active.idx}>GitHub ↗</a>}
+                </div>
+              )}
               <div className="pbox-case-main">
                 <header className="pbox-case-intro">
                   <Doodles />
