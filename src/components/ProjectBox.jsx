@@ -465,8 +465,8 @@ export default function ProjectBox() {
 
               {(active.liveUrl || active.github) && (
                 <div className="pbox-mobile-links">
-                  {active.liveUrl && <a href={active.liveUrl} target="_blank" rel="noopener noreferrer" data-ga="live_site" data-ga-location="project" data-ga-project={active.idx}>Live site ↗</a>}
-                  {active.github && <a href={active.github} target="_blank" rel="noopener noreferrer" data-ga="github" data-ga-location="project" data-ga-project={active.idx}>GitHub ↗</a>}
+                  {active.liveUrl && <a className="pbox-case-btn" href={active.liveUrl} target="_blank" rel="noopener noreferrer" data-ga="live_site" data-ga-location="project" data-ga-project={active.idx}>Live site <span aria-hidden="true">↗</span></a>}
+                  {active.github && <a className={`pbox-case-btn${active.liveUrl ? ' ghost' : ''}`} href={active.github} target="_blank" rel="noopener noreferrer" data-ga="github" data-ga-location="project" data-ga-project={active.idx}><GithubMark /> GitHub <span aria-hidden="true">↗</span></a>}
                 </div>
               )}
               <div className="pbox-case-main">
