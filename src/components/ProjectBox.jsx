@@ -463,22 +463,12 @@ export default function ProjectBox() {
                 </button>
               </div>
 
-              <div className="pbox-mobile-card">
-                <h2>{active.name}</h2>
-                <p>{active.tagline}</p>
-                {shots[0] && <img src={shots[0]} alt={`${active.name} preview`} />}
+              {(active.liveUrl || active.github) && (
                 <div className="pbox-mobile-links">
                   {active.liveUrl && <a href={active.liveUrl} target="_blank" rel="noopener noreferrer" data-ga="live_site" data-ga-location="project" data-ga-project={active.idx}>Live site ↗</a>}
                   {active.github && <a href={active.github} target="_blank" rel="noopener noreferrer" data-ga="github" data-ga-location="project" data-ga-project={active.idx}>GitHub ↗</a>}
                 </div>
-                <details>
-                  <summary>Project details</summary>
-                  <p>{active.meta}</p>
-                  <ul>{active.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
-                  <ul>{active.highlights.map(item => <li key={item}>{item}</li>)}</ul>
-                  {shots.slice(1).map((src, i) => <img key={src} src={src} alt={`${active.name} detail ${i + 1}`} loading="lazy" />)}
-                </details>
-              </div>
+              )}
               <div className="pbox-case-main">
                 <header className="pbox-case-intro">
                   <Doodles />
