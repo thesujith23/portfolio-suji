@@ -36,7 +36,7 @@ export const PROJECTS = [
       'NASA/ESA headlines and research discovery',
     ],
     color: '#6366f1',
-    liveUrl: 'https://frontend-sujiths-projects-5d3ee435.vercel.app/',
+    liveUrl: 'https://cosmosgpt.vercel.app/',
     github: 'https://github.com/thesujith23/CosmosGPT',
     quote:
       '"Research questions become traceable answers through hybrid retrieval, source citations and scientific discovery."',
